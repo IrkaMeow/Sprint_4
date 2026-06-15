@@ -23,7 +23,8 @@ class TestBooksCollector:
     # чтобы тесты были независимыми в каждом из них создавай отдельный экземпляр класса BooksCollector()
 
 
-    #тестируем функцию __init__
+    # тестируем функцию __init__
+    # используем фикстуру collector, которая создает новый объект
     def test_favorites_is_list(self, collector):
         # проверяем что favorites ялвяется списком
         assert type(collector.favorites) == list
@@ -44,7 +45,7 @@ class TestBooksCollector:
         # устанавливаем жанр книги, которого НЕТ в genre
         collector.set_book_genre(name, 'Драма') 
         # проверяем, что жанр не установился
-        assert collector.get_book_genre(name) == ''
+        assert collector.books_genre[name] == ''
 
     # тестируем функцию get_book_genre
     # проверим, что про валидном значении функция выдает верный результат
@@ -56,19 +57,34 @@ class TestBooksCollector:
 
     # тестируем функцию test_get_books_with_specific_genre
     # проверим, что функция действительно выдает только нужные жанры
-    def test_get_books_with_specific_genre_fantasy_shows_only_matching(self, collector):
-        # добавляем книги в словарь и устанавливаем им жанр
-        for name, genre in [
-            ['Дюна', 'Фантастика'],
-            ['Интерстеллар', 'Фантастика'],
-            ['Матрица', 'Фантастика'],
-            ['Оно', 'Ужасы'],
-            ['Аватар', 'Фантастика'],
-            ['1+1', 'Комедии']
-        ]:
-            collector.add_new_book(name)
-            collector.set_book_genre(name, genre)
-        assert collector.get_books_with_specific_genre('Фантастика') == ['Дюна', 'Интерстеллар', 'Матрица', 'Аватар']
+    # используем фикстуру filled_collector, где уже есть фильмы с разными жанрами
+    def test_get_books_with_specific_genre_fantasy_shows_only_matching(self, filled_collector):
+        assert filled_collector.get_books_with_specific_genre('Фантастика') == ['Дюна', 'Интерстеллар', 'Матрица', 'Аватар']
 
-        
+    # тестируем функцию get_books_genre
+    def test_get_books_genre_valid_collection_return_dict(self, filled_collector):
+        # проверим, что словарь, который выдает функция соответсвует внутреннему словарю класса
+        assert filled_collector.get_books_genre() == filled_collector.books_genre
 
+    # тестируем функцию get_books_for_children
+    def test_get_books_for_children_valid_collection_return_allowed_books(self, filled_collector):
+        # проверим что функция вернула книги без жанра "ужасы"
+        assert filled_collector.get_books_for_children() == ['Дюна', 'Интерстеллар', 'Матрица', 'Аватар', '1+1']
+
+    # тестируем функцию add_book_in_favorites
+    def test_add_book_in_favorites_book_not_add_twice(self, collector_with_favorites):
+        # пытаемся добавить фильм 'Оно' повторно
+        collector_with_favorites.add_book_in_favorites('Оно')
+        assert collector_with_favorites.favorites == ['Дюна', 'Оно', 'Аватар']
+
+    # тестируем функцию delete_book_from_favorites
+    def test_delete_book_from_favorites_book_removes(self, collector_with_favorites):
+        name = 'Оно'
+        collector_with_favorites.delete_book_from_favorites(name)
+        # проверяем, что книга удалилась из избранного 
+        assert collector_with_favorites.favorites == ['Дюна', 'Аватар']
+
+    # тестируем функцию get_list_of_favorites_books
+    def test_get_list_of_favorites_books_valid_collection_return_list(self, collector_with_favorites):
+        # проверим, что список который вернула функция, соответствует списку класса
+        assert collector_with_favorites.get_list_of_favorites_books() == collector_with_favorites.favorites
